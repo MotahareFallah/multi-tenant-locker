@@ -1,11 +1,17 @@
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.db.models import Count, Q
 
 from accounts.phone import normalize_phone_number
 
-from .models import Organization
-from .services import create_organization_with_admin
+from .models import Membership, Organization, Role
+from .services import (
+    LastAdminError,
+    change_role,
+    create_organization_with_admin,
+    deactivate_member,
+    reactivate_member,
+)
 
 
 class OrganizationAddForm(forms.ModelForm):
@@ -87,3 +93,72 @@ class OrganizationAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Membership)
+class MembershipAdmin(admin.ModelAdmin):
+    """Who may do what in which organization.
+
+    There is no edit form: every change goes through the same services as the API,
+    so the rule that an organization keeps at least one active admin cannot be
+    bypassed from here.
+    """
+
+    list_display = ("user", "organization", "role", "is_active", "created_at")
+    list_filter = ("role", "is_active", "organization")
+    search_fields = (
+        "user__phone_number",
+        "user__full_name",
+        "organization__name",
+        "organization__slug",
+    )
+    ordering = ("organization__name", "user__phone_number")
+    list_select_related = ("user", "organization")
+    actions = ["make_admin", "make_operator", "deactivate", "reactivate"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_manage_permission(self, request):
+        return request.user.is_superuser
+
+    def _apply(self, request, queryset, change):
+        done = 0
+        for membership in queryset.select_related("user", "organization"):
+            try:
+                change(membership)
+            except LastAdminError:
+                self.message_user(
+                    request,
+                    f"{membership.user} is the last active admin of "
+                    f"{membership.organization}; not changed.",
+                    messages.ERROR,
+                )
+            else:
+                done += 1
+        if done:
+            self.message_user(
+                request, f"Updated {done} member{'s' if done != 1 else ''}.", messages.SUCCESS
+            )
+
+    @admin.action(description="Make admin", permissions=["manage"])
+    def make_admin(self, request, queryset):
+        self._apply(request, queryset, lambda m: change_role(m, Role.ADMIN))
+
+    @admin.action(description="Make operator", permissions=["manage"])
+    def make_operator(self, request, queryset):
+        self._apply(request, queryset, lambda m: change_role(m, Role.OPERATOR))
+
+    @admin.action(description="Deactivate", permissions=["manage"])
+    def deactivate(self, request, queryset):
+        self._apply(request, queryset, deactivate_member)
+
+    @admin.action(description="Reactivate", permissions=["manage"])
+    def reactivate(self, request, queryset):
+        self._apply(request, queryset, reactivate_member)
