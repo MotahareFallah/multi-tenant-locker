@@ -69,6 +69,7 @@ PostgreSQL is published on host port 5433 and Redis on 6379.
 - [x] Staff panel for parcels (`frontend/staff/`: list, create, deposit, send the pickup code)
 - [x] Staff panel for members (add, change role, switch on or off)
 - [x] Staff panel for lockers (add lockers and compartments, switch them on or off)
+- [x] Django admin for the platform (users, organizations, memberships)
 - [ ] A real SMS provider and a real device driver (see Known gaps)
 
 ## Authentication
@@ -108,6 +109,8 @@ uv run python manage.py create_organization --name "Acme" --slug acme --admin-ph
 ```
 
 There is no public endpoint for creating organizations yet.
+A platform operator can also do this in the Django admin (see
+[Platform admin](#platform-admin)).
 
 Tenant endpoints live under `/api/v1/orgs/<slug>/` and are served only to active
 members; `GET /api/v1/orgs/<slug>/` returns the organization and the caller's role.
@@ -117,6 +120,39 @@ memberships and is for admins only. Admins also add members (`POST` to the same
 URL, with a phone number and a role) and change a member's role or active flag
 (`PATCH /api/v1/orgs/<slug>/members/<id>/`). Members are never deleted, only
 deactivated, and an organization cannot lose its last active admin (409).
+
+## Platform admin
+
+The Django admin at `/admin/` is for the people who run the platform, not for an
+organization's staff (they use the staff panel). It runs in the `public` schema, so
+it shows users, organizations, memberships and one-time code challenges. Lockers
+and parcels live in each organization's schema and are not in it (see
+[docs/known-gaps.md](docs/known-gaps.md)).
+
+A platform operator is a superuser with a password. Create one with a phone number
+that is not an account yet, written in international form:
+
+```bash
+uv run python manage.py createsuperuser
+```
+
+Then sign in at `/admin/` with the phone number and the password. People who sign in
+with one-time codes have no usable password and are not staff, so they cannot open
+the admin.
+
+- Users: search and read. The staff and superuser flags are read-only, and users
+  can be neither added nor deleted.
+- Organizations: create one with its first admin (the same service as
+  `create_organization`) and rename it. The slug and the schema name cannot be
+  changed, and an organization is never deleted.
+- Memberships: list and filter, and make admin, make operator, deactivate or
+  reactivate. These actions use the same services as the API, so an organization
+  still cannot lose its last active admin.
+- One-time code challenges: read-only, without the code hash.
+
+In production give the superuser a strong password and keep `/admin/` off the
+public internet (a private network or a VPN). Session and CSRF cookies are `Secure`
+whenever `DEBUG` is off.
 
 ## Lockers, parcels and pickup
 
