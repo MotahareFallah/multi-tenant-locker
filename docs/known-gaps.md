@@ -72,6 +72,25 @@ one gives an empty list. Accepted in ADR-0004; slugs are not secrets.
 
 ## Not built
 
+### Lockers and parcels are not in the Django admin
+
+The admin runs in the `public` schema and an organization is chosen by the slug in
+the URL, so the tables in an organization's schema (lockers, parcels, idempotency
+keys) do not appear in it. Platform operators create organizations and manage users
+and memberships there; lockers and parcels are managed through the API and the
+staff panel.
+
+- Fix: an organization picker that activates one schema for the admin session, or
+  read-only admin pages that query one schema at a time. It needs its own ADR,
+  because it widens what a platform operator can see.
+
+### Only superusers can use the admin
+
+The membership actions need a superuser, and the staff and superuser flags can only
+be set from the command line. There is no read-only support role.
+
+- Fix: a support group with view permissions and no actions, with its own ADR.
+
 ### A real SMS provider
 
 No provider was chosen. `ConsoleSmsBackend` prints messages for local runs, and
