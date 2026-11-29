@@ -32,7 +32,7 @@ if env.bool("BEHIND_TLS_PROXY", default=False):
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_URLS_REGEX = r"^/api/"
 CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
-CORS_EXPOSE_HEADERS = ["Idempotent-Replayed"]
+CORS_EXPOSE_HEADERS = ["Idempotent-Replayed", "Retry-After"]
 
 SHARED_APPS = [
     "django_tenants",  # must be first
@@ -139,7 +139,7 @@ SMS_MESSAGE_FIELD = env("SMS_MESSAGE_FIELD", default="message")
 SMS_SENDER_FIELD = env("SMS_SENDER_FIELD", default="from")
 
 OTP_HMAC_KEY = env("OTP_HMAC_KEY", default="")
-OTP_MAX_REQUESTS_PER_WINDOW = 5
+OTP_MAX_REQUESTS_PER_WINDOW = env.int("OTP_MAX_REQUESTS_PER_WINDOW", default=5)
 OTP_RATE_WINDOW_SECONDS = 3600
 # Closed or expired challenges are deleted after this many days. It must be
 # longer than the rate window (see accounts/maintenance.py).
