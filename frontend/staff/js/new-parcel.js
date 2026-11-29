@@ -20,9 +20,15 @@ export function newParcelView(app) {
 
   async function loadLockers() {
     try {
-      const data = await api.listLockers(app.org);
-      if (app.token !== token) return;
-      const active = (data.results ?? []).filter((item) => item.is_active);
+      // The list is paged: read every page so a long list is not cut off.
+      const items = [];
+      for (let page = 1; page <= 50; page += 1) {
+        const data = await api.listLockers(app.org, page);
+        if (app.token !== token) return;
+        items.push(...(data.results ?? []));
+        if (!data.next) break;
+      }
+      const active = items.filter((item) => item.is_active);
       if (active.length === 0) return; // the text field stays
       locker = h(
         "select",
