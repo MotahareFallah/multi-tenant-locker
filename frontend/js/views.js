@@ -221,7 +221,7 @@ export function detailView(app, trackingCode) {
     let key = null;
     let lastCode = "";
     const feedback = h("div", { class: "feedback" });
-    const input = h("input", { class: "input input--code", id: "pickup", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", maxlength: "32", required: true });
+    const input = h("input", { class: "input input--code", id: "pickup", inputmode: "numeric", autocomplete: "off", spellcheck: "false", maxlength: "32", required: true });
     const button = h("button", { class: "button button--go", type: "submit" }, text.openDoor);
     const setFeedback = (node) => show(feedback, node ?? null);
     const form = h(
