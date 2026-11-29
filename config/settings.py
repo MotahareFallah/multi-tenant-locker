@@ -32,7 +32,7 @@ if env.bool("BEHIND_TLS_PROXY", default=False):
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_URLS_REGEX = r"^/api/"
 CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
-CORS_EXPOSE_HEADERS = ["Idempotent-Replayed"]
+CORS_EXPOSE_HEADERS = ["Idempotent-Replayed", "Retry-After"]
 
 SHARED_APPS = [
     "django_tenants",  # must be first
