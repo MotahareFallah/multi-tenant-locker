@@ -129,9 +129,10 @@ export const createdText = (parcel) =>
 // The API's validation errors are {"field": ["message", ...]}: show the messages.
 function fieldMessages(body) {
   const parts = [];
+  const capitalize = (message) => message.charAt(0).toUpperCase() + message.slice(1);
   for (const value of Object.values(body ?? {})) {
-    if (Array.isArray(value)) parts.push(...value.map(String));
-    else if (typeof value === "string") parts.push(value);
+    if (Array.isArray(value)) parts.push(...value.map((message) => capitalize(String(message))));
+    else if (typeof value === "string") parts.push(capitalize(value));
   }
   return parts.join(" ");
 }
