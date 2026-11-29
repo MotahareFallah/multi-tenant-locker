@@ -1,10 +1,20 @@
 from django.contrib.auth.base_user import BaseUserManager
+from django.core.exceptions import ValidationError
 
 from .phone import normalize_phone_number
 
 
 class UserManager(BaseUserManager):
     use_in_migrations = True
+
+    def get_by_natural_key(self, username):
+        # People type a number as they know it (09123456789); the database keeps
+        # E.164. An invalid number cannot belong to anyone.
+        try:
+            username = normalize_phone_number(username)
+        except ValidationError:
+            raise self.model.DoesNotExist from None
+        return super().get_by_natural_key(username)
 
     def _create_user(self, phone_number, password, **extra_fields):
         if not phone_number:
