@@ -46,6 +46,10 @@ PostgreSQL is required; SQLite is deliberately not supported (see ADR-0001).
 
 PostgreSQL is published on host port 5433 and Redis on 6379.
 
+The next steps (migrations, the first organization, a first request) are in
+[Running locally](#running-locally). The web pages in `frontend/` need no build; see
+[frontend/README.md](frontend/README.md).
+
 ## Roadmap
 
 - [x] Project skeleton (uv, Django, DRF, SimpleJWT)
