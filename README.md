@@ -134,6 +134,28 @@ URL, with a phone number and a role) and change a member's role or active flag
 (`PATCH /api/v1/orgs/<slug>/members/<id>/`). Members are never deleted, only
 deactivated, and an organization cannot lose its last active admin (409).
 
+How a request reaches an organization's data
+([ADR-0002](docs/adr/0002-tenancy.md)):
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant V as Tenant view
+    participant P as public schema
+    participant T as organization schema
+    C->>V: request to /api/v1/orgs/acme/... with a token
+    V->>V: authenticate the token
+    V->>P: active membership for this user and slug?
+    alt no membership
+        V-->>C: 404, the same as for an unknown slug
+    else member
+        V->>T: activate the schema org_xxxxxxxxxxxx
+        T-->>V: lockers and parcels of this organization
+        V-->>C: response
+    end
+    Note over V,P: the schema is reset to public when the request ends, also after an error
+```
+
 ## Platform admin
 
 The Django admin at `/admin/` is for the people who run the platform, not for an
@@ -180,6 +202,25 @@ in a free compartment of its own size, and its status changes only through
   operator override is needed.
 - `CREATED`, `STORED`, `READY_FOR_PICKUP` and `PICKUP_FAILED` become `EXPIRED`
   when the storage period (`PARCEL_STORAGE_DAYS`) ends.
+
+The same rules as a diagram. Any other change is refused with a 409:
+
+```mermaid
+stateDiagram-v2
+    [*] --> CREATED
+    CREATED --> STORED: deposit
+    STORED --> READY_FOR_PICKUP: pickup code sent
+    READY_FOR_PICKUP --> PICKUP_IN_PROGRESS: right code
+    PICKUP_IN_PROGRESS --> DELIVERED: door opened
+    PICKUP_IN_PROGRESS --> PICKUP_FAILED: device fault or timeout
+    PICKUP_FAILED --> READY_FOR_PICKUP: operator sends a new code
+    CREATED --> EXPIRED: storage period ends
+    STORED --> EXPIRED
+    READY_FOR_PICKUP --> EXPIRED
+    PICKUP_FAILED --> EXPIRED
+    DELIVERED --> [*]
+    EXPIRED --> [*]
+```
 
 The database enforces the rest: one active parcel per compartment, and an
 occupying status needs a compartment.
