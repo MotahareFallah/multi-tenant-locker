@@ -181,6 +181,25 @@ in a free compartment of its own size, and its status changes only through
 - `CREATED`, `STORED`, `READY_FOR_PICKUP` and `PICKUP_FAILED` become `EXPIRED`
   when the storage period (`PARCEL_STORAGE_DAYS`) ends.
 
+The same rules as a diagram. Any other change is refused with a 409:
+
+```mermaid
+stateDiagram-v2
+    [*] --> CREATED
+    CREATED --> STORED: deposit
+    STORED --> READY_FOR_PICKUP: pickup code sent
+    READY_FOR_PICKUP --> PICKUP_IN_PROGRESS: right code
+    PICKUP_IN_PROGRESS --> DELIVERED: door opened
+    PICKUP_IN_PROGRESS --> PICKUP_FAILED: device fault or timeout
+    PICKUP_FAILED --> READY_FOR_PICKUP: operator sends a new code
+    CREATED --> EXPIRED: storage period ends
+    STORED --> EXPIRED
+    READY_FOR_PICKUP --> EXPIRED
+    PICKUP_FAILED --> EXPIRED
+    DELIVERED --> [*]
+    EXPIRED --> [*]
+```
+
 The database enforces the rest: one active parcel per compartment, and an
 occupying status needs a compartment.
 
