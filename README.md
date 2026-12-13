@@ -2,8 +2,9 @@
 
 Multi-tenant parcel locker management backend. Django, Django REST Framework, PostgreSQL, Celery and Redis.
 
-> Status: the v1 backend is feature-complete. What it knowingly does not do is
-> listed in [Known gaps](docs/known-gaps.md).
+> Status: v1 is complete: the backend, a customer portal, a staff panel and an
+> admin for the platform. What it knowingly does not do is listed in
+> [Known gaps](docs/known-gaps.md).
 
 ## Goals
 
@@ -25,6 +26,7 @@ The aim is a backend whose guarantees are testable, not a set of CRUD endpoints:
 - Celery tasks: parcel expiry, recovery of stuck pickups and cleanup
 - Isolation, concurrency and failure tests on real PostgreSQL, plus CI
 - A small customer portal and a staff panel for parcels, members and lockers in `frontend/`
+- The Django admin for the people who run the platform (users, organizations, memberships)
 
 Deliberately out of scope for v1: notifications beyond the pickup SMS, a full
 transactional outbox, billing, and a real SMS provider
@@ -43,6 +45,10 @@ PostgreSQL is required; SQLite is deliberately not supported (see ADR-0001).
     uv run python manage.py check --database default
 
 PostgreSQL is published on host port 5433 and Redis on 6379.
+
+The next steps (migrations, the first organization, a first request) are in
+[Running locally](#running-locally). The web pages in `frontend/` need no build; see
+[frontend/README.md](frontend/README.md).
 
 ## Roadmap
 
@@ -70,7 +76,14 @@ PostgreSQL is published on host port 5433 and Redis on 6379.
 - [x] Staff panel for members (add, change role, switch on or off)
 - [x] Staff panel for lockers (add lockers and compartments, switch them on or off)
 - [x] Django admin for the platform (users, organizations, memberships)
-- [ ] A real SMS provider and a real device driver (see Known gaps)
+
+## After v1
+
+Not part of v1:
+
+- Sign-in for staff through an identity provider (SSO with OpenID Connect), with its own ADR.
+- A real SMS provider and a real device driver (see [Known gaps](docs/known-gaps.md)).
+- Lockers and parcels in the Django admin, and a read-only support role (see Known gaps).
 
 ## Authentication
 
