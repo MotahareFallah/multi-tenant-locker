@@ -240,6 +240,18 @@ the log. All tasks are safe to run twice.
 A walkthrough of the full flow on a development machine. In development the
 SMS backend prints the code to the server log instead of sending it.
 
+Once the containers are up and the migrations are applied (the first two commands
+below), `seed_demo` creates an organization with two lockers and three parcels
+(created, stored and ready for pickup), with you as its admin and as the recipient:
+
+```bash
+uv run python manage.py seed_demo --phone 09123456789
+```
+
+It prints the pickup code of the ready parcel once, and the addresses of the staff
+panel and the customer portal. It refuses to run when `DEBUG` is off (`--force`
+overrides that), and running it again changes nothing.
+
 ```bash
 docker compose up -d db redis
 uv run python manage.py migrate_schemas
