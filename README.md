@@ -134,6 +134,28 @@ URL, with a phone number and a role) and change a member's role or active flag
 (`PATCH /api/v1/orgs/<slug>/members/<id>/`). Members are never deleted, only
 deactivated, and an organization cannot lose its last active admin (409).
 
+How a request reaches an organization's data
+([ADR-0002](docs/adr/0002-tenancy.md)):
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant V as Tenant view
+    participant P as public schema
+    participant T as organization schema
+    C->>V: request to /api/v1/orgs/acme/... with a token
+    V->>V: authenticate the token
+    V->>P: active membership for this user and slug?
+    alt no membership
+        V-->>C: 404, the same as for an unknown slug
+    else member
+        V->>T: activate the schema org_xxxxxxxxxxxx
+        T-->>V: lockers and parcels of this organization
+        V-->>C: response
+    end
+    Note over V,P: the schema is reset to public when the request ends, also after an error
+```
+
 ## Platform admin
 
 The Django admin at `/admin/` is for the people who run the platform, not for an
