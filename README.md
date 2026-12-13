@@ -72,7 +72,14 @@ PostgreSQL is published on host port 5433 and Redis on 6379.
 - [x] Staff panel for members (add, change role, switch on or off)
 - [x] Staff panel for lockers (add lockers and compartments, switch them on or off)
 - [x] Django admin for the platform (users, organizations, memberships)
-- [ ] A real SMS provider and a real device driver (see Known gaps)
+
+## After v1
+
+Not part of v1:
+
+- Sign-in for staff through an identity provider (SSO with OpenID Connect), with its own ADR.
+- A real SMS provider and a real device driver (see [Known gaps](docs/known-gaps.md)).
+- Lockers and parcels in the Django admin, and a read-only support role (see Known gaps).
 
 ## Authentication
 
