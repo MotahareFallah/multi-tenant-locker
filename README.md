@@ -2,8 +2,9 @@
 
 Multi-tenant parcel locker management backend. Django, Django REST Framework, PostgreSQL, Celery and Redis.
 
-> Status: the v1 backend is feature-complete. What it knowingly does not do is
-> listed in [Known gaps](docs/known-gaps.md).
+> Status: v1 is complete: the backend, a customer portal, a staff panel and an
+> admin for the platform. What it knowingly does not do is listed in
+> [Known gaps](docs/known-gaps.md).
 
 ## Goals
 
@@ -25,6 +26,7 @@ The aim is a backend whose guarantees are testable, not a set of CRUD endpoints:
 - Celery tasks: parcel expiry, recovery of stuck pickups and cleanup
 - Isolation, concurrency and failure tests on real PostgreSQL, plus CI
 - A small customer portal and a staff panel for parcels, members and lockers in `frontend/`
+- The Django admin for the people who run the platform (users, organizations, memberships)
 
 Deliberately out of scope for v1: notifications beyond the pickup SMS, a full
 transactional outbox, billing, and a real SMS provider
