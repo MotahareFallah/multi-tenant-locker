@@ -372,6 +372,8 @@ proxy that terminates TLS and overwrites that header.
 - [ADR-0003](docs/adr/0003-parcel-lifecycle.md): the parcel state machine, pickup,
   device failures and idempotency.
 - [ADR-0004](docs/adr/0004-http-api.md): the HTTP API for staff and customers.
+- [ADR-0005](docs/adr/0005-sso.md): single sign-on for staff through an
+  organization's own identity provider (proposed).
 
 ## Known gaps
 

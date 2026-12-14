@@ -91,6 +91,24 @@ be set from the command line. There is no read-only support role.
 
 - Fix: a support group with view permissions and no actions, with its own ADR.
 
+### Single sign-on for staff
+
+Staff sign in only with a phone number and a one-time code. ADR-0005 (proposed)
+describes signing in through an organization's own OpenID Connect provider next to
+the phone code.
+
+- Fix: build it in the order set out in ADR-0005.
+
+### SSO cannot be required for an organization
+
+Once SSO exists, an organization's members can still sign in with a phone code. So
+ending someone's account at the company's provider does not stop them; their
+membership has to be deactivated too.
+
+- Fix: a per-organization "SSO required" setting. An organization admin can turn it
+  on, but only after signing in with SSO themselves, and a platform operator can
+  turn it off if the provider fails. It needs its own ADR.
+
 ### A real SMS provider
 
 No provider was chosen. `ConsoleSmsBackend` prints messages for local runs, and
