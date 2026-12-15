@@ -144,6 +144,11 @@ OTP_RATE_WINDOW_SECONDS = 3600
 # Closed or expired challenges are deleted after this many days. It must be
 # longer than the rate window (see accounts/maintenance.py).
 OTP_CHALLENGE_RETENTION_DAYS = env.int("OTP_CHALLENGE_RETENTION_DAYS", default=30)
+
+# Key that encrypts the client secrets of identity providers (ADR-0005). It is a
+# Fernet key; generate one with:
+#   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+SSO_SECRET_KEY = env("SSO_SECRET_KEY", default="")
 PARCEL_STORAGE_DAYS = env.int("PARCEL_STORAGE_DAYS", default=7)
 DEVICE_BACKEND = env("DEVICE_BACKEND", default="devices.simulator.SimulatedDevice")
 IDEMPOTENCY_TTL_HOURS = env.int("IDEMPOTENCY_TTL_HOURS", default=24)
