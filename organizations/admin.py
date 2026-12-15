@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import ImproperlyConfigured
+from django.db import models
 from django.db.models import Count, Q
 
 from accounts.phone import normalize_phone_number
@@ -201,13 +202,9 @@ class IdentityProviderForm(forms.ModelForm):
 
     class Meta:
         model = IdentityProvider
-        fields = [
-            "organization",
-            "issuer",
-            "client_id",
-            "allowed_email_domains",
-            "is_enabled",
-        ]
+        # The admin adds `organization` and `issuer` (and reads the issuer as
+        # https). Building them here would warn when this module is imported.
+        fields = ["client_id", "allowed_email_domains", "is_enabled"]
 
     def clean_client_secret(self):
         value = self.cleaned_data["client_secret"]
@@ -222,6 +219,8 @@ class IdentityProviderForm(forms.ModelForm):
 @admin.register(IdentityProvider)
 class IdentityProviderAdmin(SuperuserOnlyMixin, admin.ModelAdmin):
     form = IdentityProviderForm
+    # An address typed without a scheme is read as https.
+    formfield_overrides = {models.URLField: {"assume_scheme": "https"}}
     list_display = (
         "organization",
         "issuer",
