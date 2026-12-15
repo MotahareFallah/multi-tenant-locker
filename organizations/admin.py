@@ -1,10 +1,18 @@
 from django import forms
 from django.contrib import admin, messages
+from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Count, Q
 
 from accounts.phone import normalize_phone_number
 
-from .models import Membership, Organization, Role
+from .crypto import encrypt_secret
+from .models import (
+    ExternalIdentity,
+    IdentityProvider,
+    Membership,
+    Organization,
+    Role,
+)
 from .services import (
     LastAdminError,
     change_role,
@@ -162,3 +170,102 @@ class MembershipAdmin(admin.ModelAdmin):
     @admin.action(description="Reactivate", permissions=["manage"])
     def reactivate(self, request, queryset):
         self._apply(request, queryset, reactivate_member)
+
+
+class SuperuserOnlyMixin:
+    """Single sign-on settings are for platform operators only."""
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class IdentityProviderForm(forms.ModelForm):
+    client_secret = forms.CharField(
+        required=False,
+        strip=False,
+        widget=forms.PasswordInput(render_value=False),
+        help_text="Write only. Leave it empty to keep the stored secret.",
+    )
+
+    class Meta:
+        model = IdentityProvider
+        fields = [
+            "organization",
+            "issuer",
+            "client_id",
+            "allowed_email_domains",
+            "is_enabled",
+        ]
+
+    def clean_client_secret(self):
+        value = self.cleaned_data["client_secret"]
+        if value:
+            try:
+                encrypt_secret(value)
+            except ImproperlyConfigured as exc:
+                raise forms.ValidationError(str(exc)) from exc
+        return value
+
+
+@admin.register(IdentityProvider)
+class IdentityProviderAdmin(SuperuserOnlyMixin, admin.ModelAdmin):
+    form = IdentityProviderForm
+    list_display = (
+        "organization",
+        "issuer",
+        "is_enabled",
+        "secret_is_set",
+        "updated_at",
+    )
+    list_filter = ("is_enabled",)
+    list_select_related = ("organization",)
+    search_fields = ("organization__name", "organization__slug", "issuer")
+
+    @admin.display(boolean=True, description="Client secret set")
+    def secret_is_set(self, obj):
+        return obj.has_client_secret
+
+    def get_fields(self, request, obj=None):
+        return [
+            "organization",
+            "issuer",
+            "client_id",
+            "client_secret",
+            "allowed_email_domains",
+            "is_enabled",
+        ]
+
+    def get_readonly_fields(self, request, obj=None):
+        # What an identity is tied to does not change: a new issuer is a new provider.
+        return ("organization", "issuer") if obj else ()
+
+    def save_model(self, request, obj, form, change):
+        secret = form.cleaned_data.get("client_secret")
+        if secret:
+            obj.client_secret = secret
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(ExternalIdentity)
+class ExternalIdentityAdmin(SuperuserOnlyMixin, admin.ModelAdmin):
+    list_display = ("provider", "subject", "user", "created_at")
+    list_select_related = ("provider__organization", "user")
+    search_fields = ("subject", "user__phone_number")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
