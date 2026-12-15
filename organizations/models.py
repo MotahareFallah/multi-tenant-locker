@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django_tenants.models import TenantMixin
 
 slug_validator = RegexValidator(
@@ -46,6 +47,9 @@ class Membership(models.Model):
     )
     role = models.CharField(max_length=16, choices=Role.choices)
     is_active = models.BooleanField(default=True)
+    # The work email this person signs in with through the organization's own
+    # identity provider (ADR-0005). Empty: no single sign-on for this member.
+    sso_email = models.EmailField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -57,6 +61,13 @@ class Membership(models.Model):
             models.CheckConstraint(
                 condition=models.Q(role__in=Role.values),
                 name="organizations_membership_role_valid",
+            ),
+            # One work email belongs to one member of an organization, whatever its case.
+            models.UniqueConstraint(
+                Lower("sso_email"),
+                "organization",
+                condition=~models.Q(sso_email=""),
+                name="organizations_sso_email_unique_per_org",
             ),
         ]
 
